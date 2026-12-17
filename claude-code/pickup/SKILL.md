@@ -11,7 +11,7 @@ wait. The operator will ask; you answer from what you loaded.
 
 Two failure modes, equally bad:
 
-- **Under-loading** — you skim, miss the Dead Ends, and spend an hour re-walking a
+- **Under-loading** — you skim, miss what was already tried, and spend an hour re-walking a
   path the last session already proved impossible.
 - **Over-loading** — you "get oriented" by reading twenty files, burn a third of
   the window before doing any work, and then compact away the very handoff you
@@ -51,20 +51,29 @@ As you read, hold four things apart — they have different shelf lives:
 
 | Section | Treat as | Shelf life |
 |---|---|---|
-| Bigger Picture, Objective | the goal — why any of this matters | stable |
-| Decisions Made, Dead Ends, Context That Would Be Lost | **hard-earned knowledge** — unrecoverable, not in git | permanent |
-| In Progress | **where an unfinished process stopped** — the position, what was running, the steps left | **reconcile — a Running job may have finished since** |
-| Next Step, Open Questions, Backlog, Closed Since Last Handoff | what was pending, and what closed, **when it was written** | **reconcile — may have closed since** |
-| Git State, Completed This Session | claims about the world | **verify — may be stale** |
+| Larger Plan | the goal, the plan's stages, and where this work sits in them — why any of this matters | stable |
+| Decisions, Tried and Found, Learned | **hard-earned knowledge** — unrecoverable, not in git | permanent |
+| In Progress | **where an unfinished process stopped** — the position and the steps left | **reconcile — may have moved on since** |
+| Running Now | jobs left running, how to check each, the watcher to restart | **reconcile — may have finished or died since** |
+| Next, Open Questions, Backlog, Closed Since Last Handoff | what was pending, in order, and what closed, **when it was written** | **reconcile — may have closed since** |
+| Git State, This Session | claims about the world | **verify — may be stale** |
 
 The second row is the whole reason the file exists. Anything else in the handoff
 you could re-derive from the repo in ten minutes; a dead end you cannot, and the
 cost of re-running one is hours.
 
+Handoffs from an older `/handoff` name some sections differently; read Bigger
+Picture and Objective as Larger Plan, Completed This Session as This Session,
+Next Step as the first line of Next, Decisions Made as Decisions, Dead Ends as
+Tried and Found, Context That Would Be Lost as Learned, Rescued Artifacts as
+Files, and a Running line inside In Progress as Running Now.
+
 Also read, if the handoff points at them:
-- the `MANIFEST.md` of the Rescued Artifacts directory (`~/.claude/session-artifacts/<dir>/MANIFEST.md`)
+- a detail file listed under Files, when the first line of Next or In Progress
+  points at it — that one only; the rest wait until the work reaches them.
+- the `MANIFEST.md` of the rescued-artifacts directory (`~/.claude/session-artifacts/<dir>/MANIFEST.md`)
   — **the manifest only**, never the artifacts themselves until you need one.
-- a sibling repo named as primary: read only its Bigger Picture and Next Step
+- a sibling repo named as primary: read only its Larger Plan and Next
   (`sed -n` the range), not its whole handoff.
 
 ## Step 2 — Verify the handoff against reality
@@ -87,6 +96,8 @@ itself; do not compare times by eye. Empty means nothing landed since. No
 it has no dates and stops at N, and a handoff can be followed by twenty commits
 from sessions that wrote none.
 
+If Git State names other repos or worktrees, run `git -C <path> status -sb` and the same `--since` log there: parallel work often lands in a sibling, not here.
+
 Compare against the handoff's **Git State**:
 
 - **Commits newer than `Updated:`** — work no handoff recorded. Run
@@ -96,7 +107,7 @@ Compare against the handoff's **Git State**:
 - **Branch differs** — you may be looking at the wrong line of work entirely.
 - **Dirty files the handoff didn't list, or listed and are now clean** — someone
   worked after the handoff, or the handoff was written before a final save.
-- **Stash count changed** — a stash may hold the work the Next Step assumes.
+- **Stash count changed** — a stash may hold the work the next step assumes.
 
 If there is uncommitted work, it is the most fragile context in the repo — it
 exists nowhere else. Size it before reading it:
@@ -110,7 +121,7 @@ specific file in Step 4 if the work needs it.
 
 ## Step 3 — Reconcile: what is still actually open
 
-A handoff's Next Step and Open Questions are a snapshot. **Never carry one forward
+A handoff's Next and Open Questions are a snapshot. **Never carry one forward
 as pending without checking it**, because a closed item presented as open sends
 the operator back over work already done. Handoffs from the current `/handoff`
 give each item an ID and the date it was first recorded (`[open] T12 (since
@@ -122,8 +133,10 @@ after it was written. Track items by ID where there is one, never by wording.
 **In Progress comes first.** If the handoff fills it, the last session stopped
 mid-process, and its Stopped at line is where work resumes — not the oldest open
 item, and not the last step of its plan. Reconcile it like any item: a commit
-since `Updated:` may have moved the position on, and a job under Running may have
-finished or died (note it; check it when the operator asks to resume, not now).
+since `Updated:` may have moved the position on. A job under Running Now may
+have finished or died: note it now; when the operator says to continue, check it
+with the command the handoff gives before anything else, restart the watcher it
+lists, and do what its "when it finishes" says if it has finished.
 A handoff without an In Progress section predates it: if its Completed or
 Context lines describe work left partway, treat that as in progress and say it is
 inferred.
@@ -132,7 +145,7 @@ Each item ends up as exactly one of:
 
 - **Closed** if any of these holds:
   - the handoff itself settles it elsewhere — its ID under Closed Since Last
-    Handoff, Completed, Decisions Made, or a Next Step that says "nothing
+    Handoff, This Session, Decisions, or a Next that says "nothing
     outstanding";
   - a commit newer than `Updated:` names its ID ("closes T12"), or does or
     decides it (subject, body or the files it touched — Step 2 already has
@@ -149,9 +162,10 @@ Each item ends up as exactly one of:
   down to closed.
 
 Hold this picture in mind; do not print it. When the operator asks what is
-pending or where things stand, start with In Progress when there is one: the
-process, where it stopped, what was running, and the steps left in order. Then
-the open items of Next Step and Open Questions, then the unsure ones labelled as
+pending or where things stand, start with where the work sits in the Larger
+Plan, in a line, then In Progress when there is one: the process, where it
+stopped, what is running, and the steps left in order. Then the open items of
+Next in their order and of Open Questions, then the unsure ones labelled as
 unsure, each with its ID, saying how long it has waited when that is more than
 about two weeks. Give Backlog as a count ("plus 22 parked in the backlog") and
 list it only if asked.
@@ -176,7 +190,7 @@ next step seems to require more, stop there; it is not one step.
 
 Skip entirely:
 - `CLAUDE.md` / `AGENTS.md` — already in your context, or loaded automatically.
-- `README.md` — unless the handoff has no Bigger Picture section.
+- `README.md` — unless the handoff has no Larger Plan section.
 - anything the handoff already summarises accurately. Re-reading it is paying
   twice for the same tokens.
 
@@ -196,7 +210,8 @@ Append to that same line only what would make the operator's next question go
 wrong if they did not know it: `— but on <branch>, the handoff was on <other>`,
 or `— with uncommitted changes the handoff doesn't mention`, or — when In
 Progress is filled — `— mid-process: T<n>, stopped at <where, in a few words>`,
-since the operator's "what's next" depends on it. Nothing else: no
+since the operator's "what's next" depends on it, and — when Running Now lists
+jobs — `— <N> job(s) left running on <host>, not checked yet`, and — when an open item's `due` date has passed — `— T<n> was due <date>`. Nothing else: no
 state check, no carried-forward list, no next step, no questions, no offer to
 start.
 

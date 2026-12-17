@@ -22,13 +22,22 @@ first stretch of work goes into reconstructing context that existed an hour earl
 ### 1. The next session continues the work
 
 `/handoff` writes one file, `SESSION.md`, in the repository root. It is not a
-summary of the conversation. It is the state needed to keep going: what was
-completed, what was decided and on what grounds, what was tried and failed, the
-next concrete step, and the questions still open.
+summary of the conversation. It answers three questions for a reader who was not
+there: where the work sits in the larger plan, where exactly it stopped and what
+comes next, and what is known now that was not before. That means the plan's
+stages and what changed in them; what was completed; anything still running and
+how to check it; the whole ordered list of what follows, including what was agreed
+but not yet built; the questions still open; what was decided and by whom; what was
+tried, how it went and what was kept; and what turned out to be true along the way.
+
+Before it commits, it reads the file back against the conversation: every
+agreement, result, ruling and unanswered question has to be findable in it. Long
+detail, such as an agreed design or an experiment log, goes in its own file in the
+repository, linked from `SESSION.md`.
 
 Before anything is written as pending, it is checked. Every item from the previous
 handoff and from this session is compared against the conversation, the commits
-and the repository. Finished work moves to Completed. What remains is tagged
+and the repository. Finished work is written down as finished. What remains is tagged
 `[open]`, `[if <condition>]` for things that only matter once something happens,
 or `[unsure]` with the one check that would settle it. An unsure item stays
 unsure rather than being rounded up to pending or down to done.
@@ -42,8 +51,10 @@ session can tell an item that has waited three weeks from one raised yesterday,
 and one that was finished from one that was forgotten.
 
 A session that stops halfway through something writes an In Progress entry: what
-is done, exactly where it stopped, what is still running and how to check it, and
-the steps left in order. The next step is then resuming it, so the position is not
+is done, exactly where it stopped, and the steps left in order. Jobs it leaves
+running go under Running Now: where they run, whether they survive the session
+closing, how to check them, what to do when they finish, and how to restart any
+watcher. The first line of Next is then resuming the work, so the position is not
 traded for an older item on the list. Items that are still open but parked go
 under Backlog, which the next session reports as a count rather than reading out
 in full. An item moves between the two only when someone moves it, never because
@@ -57,14 +68,16 @@ The file opens by addressing the next session directly, so resuming works whethe
 or not that session has this skill installed:
 
 > **New session:** read this file whole and keep it in context — do not recite
-> it back. Only `[open]` items are pending; `[if …]` items are dormant and
-> `[unsure]` items must be shown as unsure, not as pending. Items keep their ID
-> (`T12`) across handoffs; one under Closed Since Last Handoff is finished.
-> If In Progress is filled, the session stopped mid-process: resume from its
-> "Stopped at" line, after checking anything listed as Running. Backlog items
-> are open but parked — give them as a count unless asked.
-> Check `git log --since=<Updated>` for commits newer than this file, then WAIT
-> for the operator before acting.
+> it back. Check `git log --since=<Updated>` for commits newer than this file,
+> then WAIT for the operator before acting. Work resumes at the first line of
+> Next; if In Progress is filled, the session stopped mid-process and that line
+> resumes it from "Stopped at". Jobs under Running Now may have finished or died
+> since: when the operator says to continue, check them first and restart any
+> watcher listed. Only `[open]` items are pending; `[if …]` items are dormant
+> and `[unsure]` items stay unsure. Items keep their ID (`T12`) across handoffs;
+> one under Closed Since Last Handoff is finished. Backlog items are parked —
+> give them as a count unless asked. History lives in SESSION_ARCHIVE.md (FLASH
+> sections, newest first) — search it, never read it; nothing there is current.
 
 ### 2. The repository keeps a record of its own decisions
 
@@ -90,8 +103,9 @@ have been finished after the handoff was written. It reads only the few files th
 next step names, and never opens the archive except to search it for a specific
 question.
 
-Then it prints one line — `Loaded <repo> @ <branch> — handoff from <date>` — and
-waits. Everything it read is in context, so you ask what you need ("what's
+Then it prints one line — `Loaded <repo> @ <branch> — handoff from <date>`, plus a
+note if the session stopped mid-process, left jobs running, or an item is past its
+due date — and waits. Everything it read is in context, so you ask what you need ("what's
 pending?", "why did we drop the 10k batch?") instead of reading a report. Asked
 what is pending, it lists open items first, then unsure ones marked as unsure,
 each with its ID and, if it has waited a while, its age, and leaves finished work
@@ -118,16 +132,19 @@ cp claude-handoff/claude-code/pickup/SKILL.md ~/.claude/skills/pickup/
 ```
 
 Run `/handoff` as a session winds down, rather than once the context window has
-already forced the issue. Run `/pickup` as the first thing in the next one.
+already forced the issue; asking in plain words ("hand off", "note everything, the
+context is nearly full") works too. It never runs on its own initiative. Run
+`/pickup` as the first thing in the next one.
 
 ## What it writes
 
 **`SESSION.md`** — the current session only, in the repository root. Thirteen
-sections: Bigger Picture, Objective, Git State, Completed This Session, Decisions
-Made, Dead Ends — Do Not Retry, Rescued Artifacts, Context That Would Be Lost,
-Closed Since Last Handoff, In Progress, Next Step, Open Questions, Backlog. Pending items carry the
-`[open]` / `[if …]` / `[unsure]` tags, an ID and a since-date, or the sections say
-"Nothing outstanding" and "none" outright.
+sections, in the order a new session needs them: Larger Plan, This Session, In
+Progress, Running Now, Next, Open Questions, Decisions, Tried and Found, Learned,
+Files, then the bookkeeping — Closed Since Last Handoff, Backlog, Git State.
+Pending items carry the `[open]` / `[if …]` / `[unsure]` tags, an ID, a since-date
+and a due date where there is one, or the sections say "Nothing outstanding" and
+"none" outright. Handoffs written with the older section names still load.
 
 **`SESSION_ARCHIVE.md`** — every previous handoff, newest first. It carries an
 explicit instruction not to load it at session start; it is there to be searched
@@ -147,8 +164,13 @@ its own.
 
 - **`SESSION.md` holds one session, not a growing log.** Rotation is what keeps it
   short enough to be read in full every time.
-- **Dead Ends — Do Not Retry is the section that earns the most.** A fresh session
-  will otherwise re-attempt the approach that was already eliminated.
+- **Where the work sits in the plan comes first.** Without it a new session
+  optimises the step in front of it and loses the reason for the step.
+- **Tried and Found earns the most.** It records what was tried, with the
+  numbers, and what was kept or dropped and why. A fresh session will otherwise
+  re-attempt the approach that was already eliminated.
+- **What is still running is secured before the session closes**: whether each
+  job survives, how to check it, and what to do with its result.
 - **The `/tmp` rescue runs before the handoff is written**, so the handoff can cite
   a path that still exists rather than one that will not survive a reboot.
 - **Git state is taken from git.** If a command did not print it, it does not go in
